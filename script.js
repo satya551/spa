@@ -3,14 +3,15 @@ function loadData() {
     let jsonString = JSON.stringify(data.products);
     localStorage.setItem("product-list", jsonString);
 }
+let firstvisit = 0;
 let level = 0;
-let addedItemArray =JSON.parse(localStorage.getItem('added-items'))||[];
-let count = 0;
-function loadAddedItems(){
-    localStorage.setItem('added-items',JSON.stringify(addedItemArray));
+let addedItemArray = JSON.parse(localStorage.getItem('added-items')) || {};
+let totalItems = 0;
+function loadAddedItems() {
+    localStorage.setItem('added-items', JSON.stringify(addedItemArray));
     // localStorage.setItem('total-items',JSON.stringify(count));
 }
-function getAddedItems(){
+function getAddedItems() {
     let addedItems = JSON.parse(localStorage.getItem('added-items'));
     return addedItems;
 }
@@ -33,19 +34,23 @@ function getUserData() {
     let userd_data = JSON.parse(userstring);
     return userd_data;
 }
+function isPresent() {
+    let istrue = JSON.parse(sessionStorage.getItem('current-user'));
+    return istrue;
+}
 
 
 
 //showing more details of a product
 function itemMoreInfo(product) {
-    level++;
+    level = 1;
     // let product= product;
     let main = document.querySelector("#main");
 
     let itemContainer = document.createElement("div");
     itemContainer.setAttribute("class", "container border border-1 border-success d-flex justify-content-around align-items-center m-4");
     itemContainer.setAttribute("style", "height:550px;");
-    itemContainer.setAttribute('id','itemContainer-Id');
+    itemContainer.setAttribute('id', 'itemContainer-Id');
     main.appendChild(itemContainer);
 
     let leftDiv = document.createElement("div");
@@ -142,14 +147,33 @@ function itemMoreInfo(product) {
     rightDiv.appendChild(ratingInfo);
 
     let addToCart = document.createElement('button');
-    addToCart.setAttribute('class','btn form-control btn-success text-dark mt-3');
-    addToCart.innerText ="Add to cart";
-    addToCart.setAttribute('id','addToCart-Id');
+    addToCart.setAttribute('class', 'btn form-control btn-success text-dark mt-3');
+    addToCart.innerText = "Add to cart";
+    addToCart.setAttribute('id', 'addToCart-Id');
     rightDiv.appendChild(addToCart);
-    addToCart.addEventListener('click',(event)=>{
-        count++;
-        addedItemArray.push(product);
-        loadAddedItems();
+    addToCart.addEventListener('click', (event) => {
+        totalItems++;
+        let logedInUser = isPresent();
+        if (logedInUser) {
+            loadAddedItems();
+            addedItemArray = getAddedItems();
+            !addedItemArray[logedInUser.username] && (addedItemArray[logedInUser.username] = []);
+            let alreadyAdded = addedItemArray[logedInUser.username].some((addedProduct) => addedProduct.id == product.id)
+            if (alreadyAdded) {
+                window.alert('this product already is in your cart')
+                return
+            }
+            else {
+                addedItemArray[logedInUser.username].push(product);
+                loadAddedItems();
+            }
+        }
+        else {
+            itemContainer.remove();
+            signIn();
+        }
+        // addedItemArray.push(product);
+
     })
 
     let buyButton = document.createElement("button");
@@ -164,7 +188,7 @@ function cartContainer() {
     main.setAttribute("class", "d-flex flex-column align-items-center");
     let cartdivContainer = document.createElement("div");
     cartdivContainer.setAttribute("class", "container m-4")
-    cartdivContainer.setAttribute('id','cartdivContainer-Id')
+    cartdivContainer.setAttribute('id', 'cartdivContainer-Id')
     main.appendChild(cartdivContainer);
 
     let cartRow = document.createElement("div");
@@ -242,9 +266,11 @@ function signUpValidation() {
 //sign-Up form
 function signUp() {
     //create sign-UP page
+    
 
     //username field
     let main = document.querySelector("#main");
+    
     let sigUpContainer = document.createElement("div");
     sigUpContainer.setAttribute("style", "width:400px;background-color:#f2ebb6;");
     sigUpContainer.setAttribute("class", "container mt-4 border border-1 border-warning p-4")
@@ -360,6 +386,9 @@ function signUp() {
                 signUpError.innerText = " ";
                 window.alert("signUP successfully! Refresh and Login");
                 main.removeChild(sigUpContainer);
+                // if (firstvisit) {
+                //     headerdiv.setAttribute("style", "filter:blur(0);");
+                // }
                 signIn();
             }
         }
@@ -386,8 +415,13 @@ function signUp() {
 
 //sign-In form
 function signIn() {
+    // if (firstvisit) {
+    //     let headerdiv = document.querySelector("#header-id");
+    //     headerdiv.setAttribute("style", "filer:blur(10px);")
+    // }
     // create sign-In page
     let main = document.querySelector("#main");
+
     let signInformContainer = document.createElement("div");
     signInformContainer.setAttribute("style", "width:400px; background-color:#f2ebb6;")
     signInformContainer.setAttribute("class", "container mt-4 border border-1 border-warning  p-4");
@@ -508,15 +542,22 @@ function signIn() {
             if (usercheck.username == usernameId && usercheck.password == passwordId) {
                 signInErrorMessage.innerText = " ";
                 window.alert("login submitted successfully");
+                // let headerdiv = document.querySelector("#header-id");
+                // if (firstvisit) {
+                //     headerdiv.setAttribute("style", "filter:blur(0);")
+                // }
+                sessionStorage.setItem("current-user", JSON.stringify(usercheck));
+                firstvisit=1;
+                
             }
             else {
                 signInErrorMessage.innerText = "username or password is invalid";
                 return;
             }
         }
-        else{
+        else {
             window.alert("we couldn't found user for this username");
-            return ;
+            return;
         }
 
 
@@ -538,8 +579,8 @@ function signIn() {
 function signOut() {
     let main = document.querySelector("#main");
     let signOutBigContainer = document.createElement('div');
-    signOutBigContainer.setAttribute("class","container-fluid");
-    signOutBigContainer.setAttribute('style',"backdrop-filter: blur(10px);position:fixed;top:0px;width:100%;height:100%");
+    signOutBigContainer.setAttribute("class", "container-fluid");
+    signOutBigContainer.setAttribute('style', "backdrop-filter: blur(10px);position:fixed;top:0px;width:100%;height:100%");
     main.appendChild(signOutBigContainer);
     let signOutContainer = document.createElement('div');
     signOutContainer.setAttribute("class", 'border border-1 border-danger mt-4');
@@ -580,16 +621,34 @@ function signOut() {
     deleteButton.addEventListener('click', () => {
         let delUsernameValue = document.querySelector("#signOutUsername-Id").value;
         let delPassValue = document.querySelector("#signOutPassInput-Id").value;
+        let currentLoginUser = JSON.parse(sessionStorage.getItem('current-user'));
         let checkUsersForDel = getUserData();
         let findUserDel = checkUsersForDel.find((user) => user.username == delUsernameValue);
         let findUserIndex;
-        if (findUserDel) {
+        if (findUserDel && currentLoginUser.username == delUsernameValue) {
             findUserIndex = checkUsersForDel.indexOf(findUserDel);
             if (findUserDel.username == delUsernameValue && findUserDel.password == delPassValue) {
                 userData.splice(findUserIndex, 1);
                 loadUserData();
+                let headerdiv = document.querySelector("#header-id");
+                headerdiv.innerText =" ";
                 main.removeChild(signOutBigContainer);
                 window.alert("Account Deleted");
+                if (level == 1)
+                    main.removeChild(document.querySelector("#itemContainer-Id"));
+                else if (level == 2) {
+                    main.removeChild(document.querySelector("#cartItemContainer-Id"))
+                }
+                else
+                    main.removeChild(document.querySelector("#cartdivContainer-Id"));
+
+                addedItemArray = getAddedItems();
+                let currentUser = JSON.parse(sessionStorage.getItem('current-user'));
+                delete addedItemArray[currentUser.username];
+                loadAddedItems();
+                sessionStorage.clear();
+
+
                 signUp();
 
             }
@@ -605,49 +664,88 @@ function signOut() {
     })
 
 }
-function myCart(){
+function myCart() {
+    level = 2;
     console.log("myCart function called");
-    let addedItemsData = getAddedItems();
+    let currentUser = JSON.parse(sessionStorage.getItem('current-user'));
+    addedItemArray = getAddedItems();
     let main = document.querySelector("#main");
-    let cartItemContainer =document.createElement("div");
-    cartItemContainer.setAttribute('class','container d-flex flex-cloumn border border-1 border-danger');
+    let cartItemContainer = document.createElement("div");
+    cartItemContainer.setAttribute('class', 'container d-flex justify-content-between border border-1 border-danger p-2 mt-4');
+    cartItemContainer.setAttribute('id', "cartItemContainer-Id");
     main.appendChild(cartItemContainer);
     let cartdivRow = document.createElement('div');
-    cartdivRow.setAttribute('class','row d-flex justify-content-around');
+    // cartdivRow.setAttribute('class', '');
+    cartdivRow.setAttribute('style', 'min-height:500px;width:69%;box-shadow:10px 10px 10px grey;')
     cartItemContainer.appendChild(cartdivRow);
-    addedItemsData.forEach((cartItem)=>{  
-        let cartDiv = document.createElement("div");
-        cartDiv.setAttribute('class',"col-md-2 d-flex flex-column  align-items-center text-center pb-2 pt-2 m-1")
-        cartDiv.setAttribute('style','height:200px;background-color:gray;')
-        cartdivRow.appendChild(cartDiv);
-        let itemImg = document.createElement('img');
-        itemImg.setAttribute("style","height:80px;width:80px;")
-        itemImg.src = cartItem.thumbnail;
-        cartDiv.appendChild(itemImg);
+    let totalItemsInfo = document.createElement("div");
+    totalItemsInfo.setAttribute('style', 'min-height:30%;width:30%;box-shadow:10px 10px 10px grey;');
+    totalItemsInfo.setAttribute('class', 'd-flex')
+    cartItemContainer.appendChild(totalItemsInfo);
+    let totolProductcost = 0;
+    let userCartAvailale = false;
+    for (let usernameAsKey in addedItemArray) {
+        if ((usernameAsKey == currentUser.username)) {
+            userCartAvailale = true;
+        }
+    }
+    if (!userCartAvailale) {
+        cartdivRow.innerText = "Your cart is empty";
+        return;
+    }
+    else {
+        let currentUserObject = addedItemArray[currentUser.username];
+        currentUserObject.forEach((cartItem) => {
+            totolProductcost = totolProductcost + cartItem.price;
+            let cartDiv = document.createElement("div");
+            cartDiv.setAttribute('class', "d-flex justify-content-around align-items-center text-center pb-2 pt-2 m-1")
+            cartDiv.setAttribute('style', 'height:50px;widht:100%;background-color:gray;')
+            cartdivRow.appendChild(cartDiv);
+            let itemImg = document.createElement('img');
+            itemImg.setAttribute("style", "height:45px;width:80px;")
+            itemImg.src = cartItem.thumbnail;
+            cartDiv.appendChild(itemImg);
 
-        let itemTitle = document.createElement('h6');
-        itemTitle.innerText = cartItem.title;
-        cartDiv.appendChild(itemTitle);
+            let productId = document.createElement('h4');
+            productId.innerText = cartItem.id;
+            cartDiv.appendChild(productId);
 
-        let itemPrice = document.createElement('h4');
-        itemPrice.innerText = `$ ${cartItem.price}`;
-        itemPrice.setAttribute('class','text-danger')
-        cartDiv.appendChild(itemPrice);
+            let itemTitle = document.createElement('h6');
+            itemTitle.innerText = cartItem.title;
+            cartDiv.appendChild(itemTitle);
 
-        let removeButton = document.createElement('button');
-        removeButton.innerText = "Remove";
-        removeButton.setAttribute("class","btn-control bg-white text-danger border border-1 border-danger rounded")
-        cartDiv.appendChild(removeButton);
+            let itemPrice = document.createElement('h5');
+            itemPrice.innerText = `$ ${cartItem.price}`;
+            itemPrice.setAttribute('class', 'text-danger')
+            cartDiv.appendChild(itemPrice);
 
-        removeButton.addEventListener('click',(event)=>{
-            let indexOfItem =  addedItemsData.indexOf(cartItem);
-            addedItemArray.splice(indexOfItem,1);
-            loadAddedItems();
-            main.removeChild(cartItemContainer);
-            myCart();
+            let removeButton = document.createElement('button');
+            removeButton.innerText = "Remove";
+            removeButton.setAttribute("class", "btn-control bg-white text-danger border border-1 border-danger rounded")
+            cartDiv.appendChild(removeButton);
+
+            removeButton.addEventListener('click', (event) => {
+                // let addedItemsCopy = {...addedItemArray};
+                let currentUserCart = addedItemArray[currentUser["username"]];
+                let choosedItem = currentUserCart.find((removalChoosed) => removalChoosed.id == cartItem.id)
+                let choosedItemIndex = currentUserCart.indexOf(choosedItem)
+                currentUserCart.splice(choosedItemIndex, 1);
+                loadAddedItems();
+                main.removeChild(cartItemContainer);
+                myCart();
+            })
         })
-    })
+        let productText = document.createElement('div');
+        productText.innerHTML = `<p><b>Total Items :</b></p><p><b>Total Cost :</b></p>`;
+        productText.setAttribute('class', 'd-flex flex-column align-items-center border border-1 border-warning');
+        totalItemsInfo.appendChild(productText);
+
+        let productNumbers = document.createElement('div');
+        productNumbers.innerHTML = `<h4>${currentUserObject.length}</h4><h4>${Math.floor(totolProductcost)}</h4>`;
+        totalItemsInfo.appendChild(productNumbers);
+    }
 }
+
 
 //header / Nav
 function loadElement() {
@@ -657,12 +755,26 @@ function loadElement() {
     let header = document.createElement("div");
     header.setAttribute("class", "header");
     header.setAttribute("class", "container-fluid d-flex justify-content-center align-items-center bg-dark");
+    header.setAttribute('id', 'header-id');
     main.appendChild(header);
 
     let logoDiv = document.createElement("div");
-    logoDiv.setAttribute("style", "width:25%; height:50px;");
+    logoDiv.setAttribute("style", "width:25%; height:50px;cursor:pointer;");
     logoDiv.setAttribute("class", "border border-1 border-danger d-flex flex-column justify-content-around align-items-center text-center")
     header.appendChild(logoDiv);
+
+    logoDiv.addEventListener('click', () => {
+        if (level == 2) {
+            main.removeChild(document.querySelector("#cartItemContainer-Id"));
+            cartContainer();
+            level = 0;
+        }
+        else if (level == 1) {
+            main.removeChild(document.querySelector("#itemContainer-Id"));
+            cartContainer();
+            level = 0;
+        }
+    })
 
     let logoLabel = document.createElement("label");
     logoLabel.setAttribute("class", "d-flex")
@@ -691,23 +803,23 @@ function loadElement() {
 
     let cartLogo = document.createElement("div");
     cartLogo.setAttribute("class", "text-danger");
-    cartLogo.setAttribute('role','button');
-    cartLogo.innerHTML = `<i class="fa-solid fa-cart-plus"></i><b style="color:white; font-size:16px; border-radius:100%; ">${count}`
+    cartLogo.setAttribute('role', 'button');
+    cartLogo.innerHTML = `<i class="fa-solid fa-cart-plus"></i><b style="color:white; font-size:16px; border-radius:100%; ">${totalItems}`
+
+
     signOutCartDiv.appendChild(cartLogo);
-    cartLogo.addEventListener('click',(event)=>{
+    cartLogo.addEventListener('click', (event) => {
         let main = document.querySelector("#main");
         let cartContainer = document.querySelector("#cartdivContainer-Id")
-        if(!level)
+        if (!level)
             main.removeChild(cartContainer);
-        else{
+        else {
             let leftRightContainer = document.querySelector("#itemContainer-Id");
             main.removeChild(leftRightContainer);
         }
-            
+
         myCart();
     })
-    
-
     let signOutButton = document.createElement('button');
     signOutButton.setAttribute('class', 'bg-white text-danger border border-0 rounded font-weight-bolder');
     signOutButton.innerText = "Delete Account";
